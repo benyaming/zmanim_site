@@ -49,8 +49,8 @@ class DateLineSafeGeoLocation extends GeoLocation {
  * `trunc(2 - a + a / 4)`, where Meeus (and KosherJava, through Java's integer
  * division) drops it from the quarter alone, `2 - a + floor(a / 4)`. The term
  * is negative, so unless the century divides by four the result is one too
- * many: only March 2000 – February 2100 came out right, and any other date in
- * 1700–2400 got the NEXT day's sun.
+ * many: March 2000 – February 2100 came out right, but any other date from
+ * March 1700 to February 2400 got the NEXT day's sun.
  *
  * getJulianDay reads nothing but year, month and day, and adds the day as is,
  * so taking the surplus off the day cancels it exactly — also on the first day

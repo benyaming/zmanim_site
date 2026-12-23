@@ -11,9 +11,9 @@ type Place = keyof typeof PLACES;
 
 /**
  * Sunrise and sunset from the Hebcal zmanim API (sec=1), fetched 2026-12-23.
- * kosher-zmanim's Julian day is one too many outside March 2000 – February
- * 2100; these dates sit inside that window, beyond it, and on both sides of
- * each of its edges.
+ * kosher-zmanim's Julian day is one too many before March 2000 and again from
+ * March 2100 (see julianDayInput); these dates sit inside that window, beyond
+ * it, and on both sides of each of its edges.
  */
 const HEBCAL: [Place, string, string, string][] = [
   ['Jerusalem', '1899-12-31', '06:59:45', '17:06:14'],
