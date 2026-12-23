@@ -38,6 +38,14 @@ describe('Toaster', () => {
     expect(region).toBeEmptyDOMElement();
   });
 
+  it('changes the region again when the same message is repeated', () => {
+    render(page(false));
+    act(() => showToast('export.sentToBot'));
+    const first = screen.getByText(messages.export.sentToBot);
+    act(() => showToast('export.sentToBot'));
+    expect(screen.getByText(messages.export.sentToBot)).not.toBe(first);
+  });
+
   it('stays exposed to assistive technology while a dialog hides the page', () => {
     const { rerender } = render(page(false));
     rerender(page(true));

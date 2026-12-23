@@ -39,9 +39,14 @@ export function Toaster() {
       aria-live="polite"
     >
       {/* The ring is a halo in the page-background color, so the pill stays
-          readable over same-tone surfaces (e.g. a dark primary button). */}
+          readable over same-tone surfaces (e.g. a dark primary button).
+          Keyed by toast: the same message shown again is a new element, or the
+          region would not change and nothing would be announced. */}
       {toast && (
-        <div className="bg-foreground text-background ring-background max-w-full rounded-full px-4 py-2 text-sm shadow-lg ring-2">
+        <div
+          key={toast.id}
+          className="bg-foreground text-background ring-background max-w-full rounded-full px-4 py-2 text-sm shadow-lg ring-2"
+        >
           {t(toast.messageKey)}
         </div>
       )}
