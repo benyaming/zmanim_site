@@ -56,17 +56,32 @@ class DateLineSafeGeoLocation extends GeoLocation {
  * so taking the surplus off the day cancels it exactly — also on the first day
  * of a century, where the real previous date falls under a different century
  * term (hence a plain object with day 0, not `date.minus({ days: 1 })`).
+ *
+ * For the same reason `shift`, a fraction of a day, moves the moment the
+ * library computes for ({@link TRANSIT_SHIFT}).
  */
-function julianDayInput(date: DateTime): DateTime {
+function julianDayInput(date: DateTime, shift = 0): DateTime {
   const { year, month, day } = date;
   // The formula counts January and February as months 13 and 14 of the year before.
   const century = Math.trunc((month <= 2 ? year - 1 : year) / 100);
   const surplus = Math.trunc(2 - century + century / 4) - (2 - century + Math.floor(century / 4));
-  return surplus === 0 ? date : ({ year, month, day: day - surplus } as DateTime);
+  return shift === surplus ? date : ({ year, month, day: day - surplus + shift } as DateTime);
 }
 
-/** NOAACalculator with the Julian day corrected ({@link julianDayInput}) in all four of its entry points. */
-class CenturySafeCalculator extends NOAACalculator {
+/**
+ * Half a day, for solar noon and midnight.
+ *
+ * Both depend on the equation of time, which changes by up to 30 s a day. The
+ * library means to take it at the transit itself, but leaves out the 720
+ * minutes from midnight to noon, so it takes it half a day early (for midnight
+ * likewise) and lands up to 15 s off. KosherJava has since fixed the same slip
+ * in getSolarNoonMidnightUTC. The Julian day enters that function only to date
+ * the equation of time, so half a day more is the whole correction.
+ */
+const TRANSIT_SHIFT = 0.5;
+
+/** NOAACalculator with its Julian day ({@link julianDayInput}) and its solar noon and midnight corrected. */
+class CorrectedCalculator extends NOAACalculator {
   override getUTCSunrise(date: DateTime, geo: GeoLocation, zenith: number, adjustForElevation: boolean): number {
     return super.getUTCSunrise(julianDayInput(date), geo, zenith, adjustForElevation);
   }
@@ -76,15 +91,15 @@ class CenturySafeCalculator extends NOAACalculator {
   }
 
   override getUTCNoon(date: DateTime, geo: GeoLocation): number {
-    return super.getUTCNoon(julianDayInput(date), geo);
+    return super.getUTCNoon(julianDayInput(date, TRANSIT_SHIFT), geo);
   }
 
   override getUTCMidnight(date: DateTime, geo: GeoLocation): number {
-    return super.getUTCMidnight(julianDayInput(date), geo);
+    return super.getUTCMidnight(julianDayInput(date, TRANSIT_SHIFT), geo);
   }
 }
 
-const CALCULATOR = new CenturySafeCalculator();
+const CALCULATOR = new CorrectedCalculator();
 
 /**
  * Compute the full set of zmanim for a location and date.

@@ -48,7 +48,7 @@ describe('computeZmanim with elevation (opt-in)', () => {
       sofZmanAchilasChametzGRA: '09:43:52',
       sofZmanBiurChametzMGA: '10:33:14',
       sofZmanBiurChametzGRA: '10:45:14',
-      chatzos: '11:46:31', // sea-level midpoint by design — unchanged
+      chatzos: '11:46:22', // solar transit, the same at any elevation — unchanged
       minchaGedola: '12:17:18',
       minchaKetana: '15:21:27',
       plagHamincha: '16:38:10',
