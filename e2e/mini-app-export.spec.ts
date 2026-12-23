@@ -23,8 +23,8 @@ test('a PDF export in the Mini App counts its pages and keeps a failed delivery 
   await expect(page.getByRole('button', { name: /^Preparing… \d+\/13$/ })).toBeVisible();
 
   const error = page.getByText(/didn’t reach the bot chat/);
-  // By text, not role: the open dialog hides the toast from the accessibility tree.
-  const toast = page.getByText(/trying a regular download/);
+  // By role: the toast has to reach assistive technology from behind the open dialog.
+  const toast = page.getByRole('status').getByText(/trying a regular download/);
   await expect(toast).toBeVisible({ timeout: 90_000 });
   await expect(error).toBeVisible();
   // Still there once the toast has hidden itself.
