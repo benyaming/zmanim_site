@@ -12,7 +12,7 @@ push / PR → main:   lint · typecheck · test · build   (job: ci)
 push → main only:   build & push image to GHCR        (job: image)
 ```
 
-The `image` job pushes `ghcr.io/<owner>/<repo>:latest` and `:sha-<commit>` and runs only after `ci` + `e2e` pass.
+The `image` job runs only after `ci` + `e2e` pass. It pushes `ghcr.io/<owner>/<repo>:sha-<commit>`, then points `:latest` at that build if its commit is still the head of `main`; a run that a later merge has overtaken leaves `:latest` alone, however late it finishes. If the head's own run fails, `:latest` stays where it was until a run of the current head passes (a re-run, or the next merge); a green build that was overtaken in the meantime does not claim the tag and is deployed by its digest or `:sha-` tag. The run summary names the build by digest and says whether `:latest` moved.
 
 ## What you must configure
 
@@ -55,7 +55,7 @@ ZMANIM_IMAGE=ghcr.io/benyaming/zmanim_site:sha-1a2b3c4
 
 ## Deploying a new version
 
-After a merge to `main` finishes the `image` job:
+After a merge to `main` finishes the `image` job and its summary says that `latest` now points at the build (otherwise set `ZMANIM_IMAGE` to the digest from that summary first):
 
 ```bash
 cd <deploy-dir>
