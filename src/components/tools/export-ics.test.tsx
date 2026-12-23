@@ -32,7 +32,7 @@ vi.mock('@/components/providers/app-state', () => ({
     setIcsExportPreset,
   }),
 }));
-vi.mock('@/lib/export/download', () => ({ downloadBlob: vi.fn(async () => {}) }));
+vi.mock('@/lib/export/download', () => ({ downloadBlob: vi.fn(async () => true) }));
 vi.mock('@/lib/export/calendar-events', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/export/calendar-events')>();
   return { ...actual, buildCalendarEvents: vi.fn(actual.buildCalendarEvents) };

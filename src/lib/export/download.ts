@@ -10,15 +10,21 @@ import { isTelegramMiniApp, telegramInitData } from '@/lib/telegram/mini-app';
  * the user's chat instead, with a small toast confirming it (or reporting the
  * failure — then a plain download is still attempted as a last resort, since
  * some webviews, e.g. Telegram Web, can download after all).
+ *
+ * Returns false only for that failed relay. The caller should then leave a
+ * message on screen: the toast is gone in seconds, and after a long export the
+ * user may not be looking.
  */
-export async function downloadBlob(blob: Blob, filename: string): Promise<void> {
+export async function downloadBlob(blob: Blob, filename: string): Promise<boolean> {
+  let delivered = true;
   if (isTelegramMiniApp()) {
     const initData = telegramInitData();
     if (initData && (await sendExportToBot(initData, blob, filename))) {
       showToast('export.sentToBot');
-      return;
+      return true;
     }
     showToast('export.sendToBotFailed');
+    delivered = false;
   }
 
   const url = URL.createObjectURL(blob);
@@ -30,4 +36,5 @@ export async function downloadBlob(blob: Blob, filename: string): Promise<void> 
   a.remove();
   // Give the click a beat before revoking — Safari cancels an immediate revoke.
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return delivered;
 }

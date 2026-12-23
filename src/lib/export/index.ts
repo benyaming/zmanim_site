@@ -40,7 +40,7 @@ export {
   monthTitle,
   weekdayHeaders,
 } from './months';
-export { pagesToPdf } from './pdf';
+export { pagesToPdf, type PdfProgress } from './pdf';
 export { fitRangeEnd, rangeLatestEnd, wholeMonthEndWithin } from './range';
 export {
   COLUMN_KEYS,

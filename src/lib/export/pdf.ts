@@ -53,8 +53,23 @@ function detachUnreadableStyleSheets(): () => void {
   };
 }
 
-/** Rasterize the given page elements (each PAGE_WIDTH×PAGE_HEIGHT) into an A4-landscape PDF download. */
-export async function pagesToPdf(pages: HTMLElement[], filename: string): Promise<void> {
+/** Which page a running export is on, 1-based. */
+export interface PdfProgress {
+  page: number;
+  total: number;
+}
+
+/**
+ * Rasterize the given page elements (each PAGE_WIDTH×PAGE_HEIGHT) into an
+ * A4-landscape PDF and deliver it; resolves to {@link downloadBlob}'s result.
+ * `onProgress` fires as each page starts: a phone needs seconds per page, so a
+ * two-year export can pass a minute and looks hung without a count.
+ */
+export async function pagesToPdf(
+  pages: HTMLElement[],
+  filename: string,
+  onProgress?: (progress: PdfProgress) => void,
+): Promise<boolean> {
   const [{ toPng, getFontEmbedCSS }, { jsPDF }] = await Promise.all([import('html-to-image'), import('jspdf')]);
   // Web fonts must be loaded before rasterizing, or the snapshot falls back.
   await document.fonts.ready;
@@ -74,6 +89,7 @@ export async function pagesToPdf(pages: HTMLElement[], filename: string): Promis
 
     const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
     for (let i = 0; i < pages.length; i++) {
+      onProgress?.({ page: i + 1, total: pages.length });
       const dataUrl = await toPng(pages[i], {
         pixelRatio: 2,
         backgroundColor: '#ffffff',
@@ -86,7 +102,7 @@ export async function pagesToPdf(pages: HTMLElement[], filename: string): Promis
     }
     // Through downloadBlob (not pdf.save) so the Telegram Mini App delivery
     // path applies to PDFs too.
-    await downloadBlob(pdf.output('blob'), filename);
+    return await downloadBlob(pdf.output('blob'), filename);
   } finally {
     restoreStyleSheets();
   }

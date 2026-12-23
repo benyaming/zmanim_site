@@ -21,8 +21,8 @@ function columnWidth(weight: number, header: string): number {
   return Math.max(11, byWeight, byHeader);
 }
 
-/** Build and download the export grid as an .xlsx workbook. */
-export async function exportTableToExcel(o: ExcelExportOptions): Promise<void> {
+/** Build the export grid as an .xlsx workbook and deliver it (see downloadBlob for the result). */
+export async function exportTableToExcel(o: ExcelExportOptions): Promise<boolean> {
   // exceljs is CJS — bundlers expose it under `default` (loaded lazily, it's heavy).
   const mod = await import('exceljs');
   const ExcelJS = (mod as unknown as { default?: typeof mod }).default ?? mod;
@@ -49,7 +49,7 @@ export async function exportTableToExcel(o: ExcelExportOptions): Promise<void> {
   attribution.font = { italic: true, color: { argb: 'FF888888' } };
 
   const buffer = await workbook.xlsx.writeBuffer();
-  downloadBlob(
+  return downloadBlob(
     new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
     o.filename,
   );
