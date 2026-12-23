@@ -41,7 +41,7 @@ const CASES: GoldenCase[] = [
       sofZmanAchilasChametzGRA: '09:45:15',
       sofZmanBiurChametzMGA: '10:33:56',
       sofZmanBiurChametzGRA: '10:45:56',
-      chatzos: '11:46:31',
+      chatzos: '11:46:22', // solar transit (calculator.transit.test.ts), not Hebcal's midpoint of the day
       minchaGedola: '12:16:58',
       minchaKetana: '15:19:01',
       plagHamincha: '16:34:53',
@@ -62,7 +62,7 @@ const CASES: GoldenCase[] = [
       misheyakir115: '06:13:50',
       sunrise: '07:16:28',
       sofZmanShmaGRA: '09:35:20',
-      chatzos: '11:53:57',
+      chatzos: '11:54:12',
       sunset: '16:31:55',
       tzais72: '17:43:55',
     },
@@ -83,7 +83,7 @@ const CASES: GoldenCase[] = [
       alos72Zmanis: '03:03:20',
       sunrise: '04:43:10',
       sofZmanShmaGRA: '08:52:48',
-      chatzos: '13:02:19',
+      chatzos: '13:02:26',
       sunset: '21:21:40',
       tzais: '22:36:32',
       tzais72: '22:33:40',
@@ -97,7 +97,7 @@ const CASES: GoldenCase[] = [
     expected: {
       sunrise: '08:00:26',
       sofZmanShmaGRA: '10:27:58',
-      chatzos: '12:55:22',
+      chatzos: '12:55:29',
       sunset: '17:50:32',
       tzais72: '19:02:32',
     },
@@ -183,7 +183,7 @@ describe('computeZmanim golden values', () => {
       sofZmanTfilaMGA161: '09:21:14',
       sofZmanTfilaBaalHatanya: '09:44:04',
       // Mincha Gedola
-      minchaGedola30: '12:16:31',
+      minchaGedola30: '12:16:22',
       minchaGedolaBaalHatanya: '12:17:15',
       minchaGedola161: '12:23:03',
       // Mincha Ketana
