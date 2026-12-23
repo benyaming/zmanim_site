@@ -488,6 +488,7 @@
     "generatedBy": "הופק על ידי {site}",
     "sentToBot": "הקובץ נשלח אליך בצ׳אט עם הבוט",
     "sendToBotFailed": "שליחת הקובץ לצ׳אט נכשלה — מנסה הורדה רגילה",
+    "notDelivered": "הקובץ לא הגיע לצ׳אט עם הבוט. נסו שוב או בחרו טווח קצר יותר.",
     "sheetsCount": "{count, plural, one {גיליון אחד} other {# גיליונות}}",
     "previewPrev": "הגיליון הקודם",
     "previewNext": "הגיליון הבא",

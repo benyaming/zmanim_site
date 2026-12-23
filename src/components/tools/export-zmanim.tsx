@@ -24,6 +24,7 @@ import {
   hebrewMonthSpan,
   MAX_TABLE_DAYS,
   pagesToPdf,
+  type PdfProgress,
   rangeLatestEnd,
   tableDayCount,
   transposeExportGrid,
@@ -146,6 +147,7 @@ export function ExportZmanimTool() {
     () => new Set(preset?.learning ?? (['dafYomi'] as LearningCycleKey[]).filter((k) => !hiddenLearning.includes(k))),
   );
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<PdfProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const setKeySelected = (key: string, selected: boolean) => {
@@ -236,6 +238,7 @@ export function ExportZmanimTool() {
     setBusy(true);
     try {
       const filename = `zmanim-${startIso}_${endIso}.${format}`;
+      let delivered: boolean;
 
       if (format === 'pdf') {
         const { pages } = buildZmanimPdfPages(pdfConfig!);
@@ -245,7 +248,7 @@ export function ExportZmanimTool() {
         }
         const { pages: domPages, dispose } = await renderExportPages(<>{pages}</>);
         try {
-          await pagesToPdf(domPages, filename);
+          delivered = await pagesToPdf(domPages, filename, setProgress);
         } finally {
           dispose();
         }
@@ -308,11 +311,12 @@ export function ExportZmanimTool() {
           : base;
 
         if (format === 'xlsx') {
-          await exportTableToExcel({ grid, footer, notes, rtl: reportDir === 'rtl', sheetName: 'Zmanim', filename });
+          delivered = await exportTableToExcel({ grid, footer, notes, rtl: reportDir === 'rtl', sheetName: 'Zmanim', filename });
         } else {
-          exportTableToCsv({ grid, footer, notes, filename });
+          delivered = await exportTableToCsv({ grid, footer, notes, filename });
         }
       }
+      if (!delivered) setError(t('notDelivered'));
       // Remember the selection only once the export has actually produced a
       // file: a run that failed validation or threw is not a choice worth
       // restoring. Saved on export rather than on every tick so the prefs (and
@@ -344,6 +348,7 @@ export function ExportZmanimTool() {
       setError(t('failed'));
     } finally {
       setBusy(false);
+      setProgress(null);
     }
   };
 
@@ -459,7 +464,13 @@ export function ExportZmanimTool() {
         <div className="flex gap-2">
           <Button onClick={() => exportTable('pdf')} disabled={busy} className="flex-1" variant="outline">
             <FileDown className="size-4" />
-            {busy ? t('generating') : t('formatPdf')}
+            {progress ? (
+              <span className="tabular-nums">{`${progress.page}/${progress.total}`}</span>
+            ) : busy ? (
+              t('generating')
+            ) : (
+              t('formatPdf')
+            )}
           </Button>
           <Button onClick={() => exportTable('xlsx')} disabled={busy} className="flex-1" variant="outline">
             <FileSpreadsheet className="size-4" />

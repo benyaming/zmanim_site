@@ -289,7 +289,7 @@ export function ExportIcsTool() {
         return;
       }
       const suffix = split ? `-part${part! + 1}-of-${split.length}` : '';
-      await downloadBlob(blob, `zmanim-calendar-${startIso.slice(0, 7)}${suffix}.ics`);
+      if (!(await downloadBlob(blob, `zmanim-calendar-${startIso.slice(0, 7)}${suffix}.ics`))) setError(t('notDelivered'));
       // Remembered once a file exists, never per checkbox — one prefs (and
       // sync) write per export. With no dates the personal switch was never
       // shown, so an earlier explicit choice is carried over untouched.

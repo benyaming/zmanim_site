@@ -114,8 +114,9 @@ toggled it (`lehumraCustomized`).
 **Exports** (CSV/XLSX/PDF): the webview can't do browser downloads, so inside
 Telegram `downloadBlob` posts the file to `/export` (multipart, preflight-free)
 and the bot sends it to the user's chat as a document; a toast confirms it. On
-failure the toast says so and a regular download is still attempted (Telegram
-Web can download). The bot's saved locations (`locations` in the profile) are
+failure the toast says so, a regular download is still attempted (Telegram
+Web can download), and the export dialog keeps an error on screen after the
+toast is gone. The bot's saved locations (`locations` in the profile) are
 listed in the location picker as select-only rows — adding a new place syncs
 while the bot's list is under `LOCATION_NUMBER_LIMIT`; at the limit the change
 stays local (the bot's curated list is never overwritten from the app).
@@ -139,6 +140,21 @@ Bot (`zmanim_bot/.env`):
   Telegram rejects plain-http `web_app` URLs, so with an `http://` value the
   bot serves the API but skips the buttons — use an https tunnel URL to test
   the launch buttons in a real client.
+
+The reverse proxy in front of the bot must let `/export` through: nginx caps a
+request body at 1 MB by default, while a two-year calendar PDF is about 5 MB and
+the bot accepts 30 (`MAX_EXPORT_BYTES`). A rejected upload is a 413 that never
+reaches the bot's log. Raise the limit for that one path only:
+
+```nginx
+location = /zmanim_bot/miniapp/export {
+    proxy_pass http://zmanim_bot_prod:8080;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    client_max_body_size 32m;
+    proxy_read_timeout 120s;  # answers only once Telegram has taken the file
+}
+```
 
 ## One-time BotFather setup
 

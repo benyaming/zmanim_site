@@ -27,10 +27,10 @@ export function exportGridToCsv(grid: ExportGrid, footer: string, notes = ''): s
   return rows.map((cols) => cols.map(escapeCell).join(',')).join('\r\n');
 }
 
-/** Build and download the export grid as a UTF-8 CSV file. */
-export function exportTableToCsv(o: CsvExportOptions): void {
+/** Build the export grid as a UTF-8 CSV file and deliver it (see downloadBlob for the result). */
+export function exportTableToCsv(o: CsvExportOptions): Promise<boolean> {
   // Prepend a BOM so spreadsheet apps open the UTF-8 content (Hebrew/Russian) correctly.
-  downloadBlob(
+  return downloadBlob(
     new Blob([BOM + exportGridToCsv(o.grid, o.footer, o.notes)], { type: 'text/csv;charset=utf-8' }),
     o.filename,
   );

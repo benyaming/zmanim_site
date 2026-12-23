@@ -26,6 +26,7 @@ import {
   PAGE_HEIGHT_PX,
   PAGE_WIDTH_PX,
   pagesToPdf,
+  type PdfProgress,
 } from '@/lib/export';
 import { LEARNING_CYCLE_KEYS } from '@/lib/learning';
 import { EMPTY_PERSONAL_DATES } from '@/lib/personal-dates';
@@ -252,6 +253,7 @@ export function ExportCalendarTool() {
   const [end, setEnd] = useState<DateTime>(() => monthAnchor(monthDate, mode));
   const [theme, setTheme] = useState<ExportGridTheme>('color');
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<PdfProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const switchMode = (m: CalendarMode) => {
@@ -288,7 +290,8 @@ export function ExportCalendarTool() {
       );
       try {
         const tag = (d: DateTime) => d.toFormat('yyyy-LL');
-        await pagesToPdf(pages, `calendar-${tag(months[0])}_${tag(months[months.length - 1])}.pdf`);
+        const filename = `calendar-${tag(months[0])}_${tag(months[months.length - 1])}.pdf`;
+        if (!(await pagesToPdf(pages, filename, setProgress))) setError(t('notDelivered'));
       } finally {
         dispose();
       }
@@ -296,6 +299,7 @@ export function ExportCalendarTool() {
       setError(t('failed'));
     } finally {
       setBusy(false);
+      setProgress(null);
     }
   };
 
@@ -457,6 +461,7 @@ export function ExportCalendarTool() {
         >
           <FileDown className="size-4" />
           {busy ? t('generating') : t('download')}
+          {progress && <span className="tabular-nums">{`${progress.page}/${progress.total}`}</span>}
         </Button>
       </div>
     </div>
