@@ -175,4 +175,18 @@ describe('ExportIcsTool', () => {
     expect(first + second).toBe(whole);
     expect(whole).toBe(total);
   });
+
+  it('says so when the file did not reach the bot chat, until the next attempt', async () => {
+    vi.mocked(downloadBlob).mockResolvedValueOnce(false);
+    show();
+    await screen.findByText(/^\d+ events$/);
+    const download = async () =>
+      act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Download .ics' }));
+      });
+    await download();
+    expect(screen.getByText(messages.export.notDelivered)).toBeVisible();
+    await download();
+    expect(screen.queryByText(messages.export.notDelivered)).toBeNull();
+  });
 });

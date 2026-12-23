@@ -30,5 +30,6 @@ test('a PDF export in the Mini App counts its pages and keeps a failed delivery 
   // Still there once the toast has hidden itself.
   await expect(toast).toBeHidden({ timeout: 10_000 });
   await expect(error).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Download PDF' })).toBeEnabled();
+  // Exact: a page count left on the button would still match by substring.
+  await expect(page.getByRole('button', { name: 'Download PDF', exact: true })).toBeEnabled();
 });
