@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
@@ -49,6 +49,7 @@ vi.mock('@/lib/google/web-login', () => ({
   signOutFromGoogle: vi.fn(),
 }));
 
+const { downloadBlob } = await import('@/lib/export/download');
 const { SyncBackupTool } = await import('./sync-backup');
 
 const TG: TelegramWebAuth = { id: 42, first_name: 'B', username: 'Benyomin', auth_date: 1, hash: 'x' } as TelegramWebAuth;
@@ -69,6 +70,27 @@ beforeEach(() => {
   mountGoogleSignInButton.mockClear();
 });
 afterEach(() => vi.clearAllMocks());
+
+describe('SyncBackupTool settings file', () => {
+  it('keeps an error on screen when the file did not reach the bot chat, until the next attempt', async () => {
+    let finishSecond: (delivered: boolean) => void = () => {};
+    vi.mocked(downloadBlob)
+      .mockResolvedValueOnce(false)
+      .mockReturnValueOnce(new Promise((resolve) => (finishSecond = resolve)));
+    show();
+    const button = screen.getByRole('button', { name: messages.sync.downloadFile });
+    fireEvent.click(button);
+    expect(await screen.findByText(messages.sync.fileNotDelivered)).toBeVisible();
+    fireEvent.click(button);
+    // Gone as soon as the new attempt starts, not only once it succeeds.
+    expect(screen.queryByText(messages.sync.fileNotDelivered)).toBeNull();
+    expect(button).toBeDisabled();
+    finishSecond(true);
+    await waitFor(() => expect(button).toBeEnabled());
+    expect(downloadBlob).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(messages.sync.fileNotDelivered)).toBeNull();
+  });
+});
 
 /**
  * One sync account at a time: connecting both would mirror every setting into

@@ -1,4 +1,4 @@
-import { ComplexZmanimCalendar, GeoLocation } from 'kosher-zmanim';
+import { ComplexZmanimCalendar, GeoLocation, NOAACalculator } from 'kosher-zmanim';
 import { DateTime } from 'luxon';
 
 import { tzFromLatLng } from '../geo/timezone';
@@ -42,6 +42,51 @@ class DateLineSafeGeoLocation extends GeoLocation {
 }
 
 /**
+ * The date to hand kosher-zmanim's NOAACalculator so that it arrives at the
+ * true Julian day.
+ *
+ * Its getJulianDay drops the fraction of the whole century term,
+ * `trunc(2 - a + a / 4)`, where Meeus (and KosherJava, through Java's integer
+ * division) drops it from the quarter alone, `2 - a + floor(a / 4)`. The term
+ * is negative, so unless the century divides by four the result is one too
+ * many: March 2000 – February 2100 came out right, but any other date from
+ * March 1700 to February 2400 got the NEXT day's sun.
+ *
+ * getJulianDay reads nothing but year, month and day, and adds the day as is,
+ * so taking the surplus off the day cancels it exactly — also on the first day
+ * of a century, where the real previous date falls under a different century
+ * term (hence a plain object with day 0, not `date.minus({ days: 1 })`).
+ */
+function julianDayInput(date: DateTime): DateTime {
+  const { year, month, day } = date;
+  // The formula counts January and February as months 13 and 14 of the year before.
+  const century = Math.trunc((month <= 2 ? year - 1 : year) / 100);
+  const surplus = Math.trunc(2 - century + century / 4) - (2 - century + Math.floor(century / 4));
+  return surplus === 0 ? date : ({ year, month, day: day - surplus } as DateTime);
+}
+
+/** NOAACalculator with the Julian day corrected ({@link julianDayInput}) in all four of its entry points. */
+class CenturySafeCalculator extends NOAACalculator {
+  override getUTCSunrise(date: DateTime, geo: GeoLocation, zenith: number, adjustForElevation: boolean): number {
+    return super.getUTCSunrise(julianDayInput(date), geo, zenith, adjustForElevation);
+  }
+
+  override getUTCSunset(date: DateTime, geo: GeoLocation, zenith: number, adjustForElevation: boolean): number {
+    return super.getUTCSunset(julianDayInput(date), geo, zenith, adjustForElevation);
+  }
+
+  override getUTCNoon(date: DateTime, geo: GeoLocation): number {
+    return super.getUTCNoon(julianDayInput(date), geo);
+  }
+
+  override getUTCMidnight(date: DateTime, geo: GeoLocation): number {
+    return super.getUTCMidnight(julianDayInput(date), geo);
+  }
+}
+
+const CALCULATOR = new CenturySafeCalculator();
+
+/**
  * Compute the full set of zmanim for a location and date.
  *
  * Important: kosher-zmanim returns every time as a UTC `DateTime`. We convert
@@ -70,6 +115,7 @@ export function computeZmanim(input: ComputeZmanimInput): ComputedZman[] {
   );
   const geo = new DateLineSafeGeoLocation(lat, lng, effectiveElevation, timeZoneId, localNoon);
   const calendar = new ComplexZmanimCalendar(geo);
+  calendar.setAstronomicalCalculator(CALCULATOR);
   // With the flag on, sunrise/sunset (and fixed-minute zmanim measured from
   // them, e.g. alos 72 / tzais 72) become elevation-adjusted. Degree-based
   // zmanim, chatzos and candle lighting intentionally stay sea-level, matching

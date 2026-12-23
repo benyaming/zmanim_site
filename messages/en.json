@@ -580,6 +580,7 @@
     "linkCopied": "Link copied — open it on the other device.",
     "linkCopyFailed": "Couldn’t copy the link — download the file instead.",
     "downloadFile": "Download settings file",
+    "fileNotDelivered": "The file didn’t reach the bot chat. Try again.",
     "importFile": "Import settings file",
     "importInvalid": "This file is not a settings export.",
     "importTitle": "Apply settings from the link?",

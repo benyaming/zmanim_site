@@ -54,6 +54,9 @@ export function SyncBackupTool() {
   const [busy, setBusy] = useState(false);
   const [pendingFile, setPendingFile] = useState<SettingsBlob | null>(null);
   const [confirmingGoogleDelete, setConfirmingGoogleDelete] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  /** The Mini App's relay refused the settings file (see downloadBlob). */
+  const [fileUndelivered, setFileUndelivered] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const widgetRef = useRef<HTMLDivElement | null>(null);
   const googleButtonRef = useRef<HTMLDivElement | null>(null);
@@ -158,6 +161,16 @@ export function SyncBackupTool() {
       showToast('sync.googleDeleted');
     } finally {
       setBusy(false);
+    }
+  };
+
+  const downloadSettingsFile = async () => {
+    setFileUndelivered(false);
+    setDownloading(true);
+    try {
+      setFileUndelivered(!(await downloadBlob(settingsFileBlob(), SETTINGS_FILE_NAME)));
+    } finally {
+      setDownloading(false);
     }
   };
 
@@ -336,11 +349,13 @@ export function SyncBackupTool() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => void downloadBlob(settingsFileBlob(), SETTINGS_FILE_NAME)}
+            disabled={downloading}
+            onClick={() => void downloadSettingsFile()}
           >
             <FileDown className="size-4" />
             {t('downloadFile')}
           </Button>
+          {fileUndelivered && <p className="text-destructive text-xs">{t('fileNotDelivered')}</p>}
           <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
             <FileUp className="size-4" />
             {t('importFile')}
