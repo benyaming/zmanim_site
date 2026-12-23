@@ -73,12 +73,19 @@ afterEach(() => vi.clearAllMocks());
 
 describe('SyncBackupTool settings file', () => {
   it('keeps an error on screen when the file did not reach the bot chat, until the next attempt', async () => {
-    vi.mocked(downloadBlob).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    let finishSecond: (delivered: boolean) => void = () => {};
+    vi.mocked(downloadBlob)
+      .mockResolvedValueOnce(false)
+      .mockReturnValueOnce(new Promise((resolve) => (finishSecond = resolve)));
     show();
     const button = screen.getByRole('button', { name: messages.sync.downloadFile });
     fireEvent.click(button);
     expect(await screen.findByText(messages.sync.fileNotDelivered)).toBeVisible();
     fireEvent.click(button);
+    // Gone as soon as the new attempt starts, not only once it succeeds.
+    expect(screen.queryByText(messages.sync.fileNotDelivered)).toBeNull();
+    expect(button).toBeDisabled();
+    finishSecond(true);
     await waitFor(() => expect(button).toBeEnabled());
     expect(downloadBlob).toHaveBeenCalledTimes(2);
     expect(screen.queryByText(messages.sync.fileNotDelivered)).toBeNull();
