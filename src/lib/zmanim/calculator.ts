@@ -42,6 +42,28 @@ class DateLineSafeGeoLocation extends GeoLocation {
 }
 
 /**
+ * ComplexZmanimCalendar that puts solar noon on the right day beside the date line.
+ *
+ * The calculator returns a UTC hour wrapped into 0–24, and the library moves
+ * the date by a day when the event falls on the neighbouring UTC day — for
+ * sunrise, sunset and midnight, but not for noon. Within about 4° of the 180°
+ * meridian noon is around 0:00 UTC, so on part of the year chatzos came out
+ * exactly a day late (Fiji, Gisborne) or a day early (Midway, Adak, Chatham).
+ * This is the check KosherJava has since added to getInstantFromTime.
+ */
+class DateLineSafeCalendar extends ComplexZmanimCalendar {
+  protected override getDateFromTime(time: number, solarEvent: 0 | 1 | 2 | 3): DateTime | null {
+    const result = super.getDateFromTime(time, solarEvent);
+    if (!result || solarEvent !== DateLineSafeCalendar.SolarEvent.NOON) return result;
+    // Local mean time: noon of the date itself always reads close to 12.
+    const localHours = this.getGeoLocation().getLongitude() / 15 + time;
+    if (localHours < 0) return result.plus({ days: 1 });
+    if (localHours > 24) return result.minus({ days: 1 });
+    return result;
+  }
+}
+
+/**
  * The date to hand kosher-zmanim's NOAACalculator so that it arrives at the
  * true Julian day.
  *
@@ -129,7 +151,7 @@ export function computeZmanim(input: ComputeZmanimInput): ComputedZman[] {
     { zone: timeZoneId },
   );
   const geo = new DateLineSafeGeoLocation(lat, lng, effectiveElevation, timeZoneId, localNoon);
-  const calendar = new ComplexZmanimCalendar(geo);
+  const calendar = new DateLineSafeCalendar(geo);
   calendar.setAstronomicalCalculator(CALCULATOR);
   // With the flag on, sunrise/sunset (and fixed-minute zmanim measured from
   // them, e.g. alos 72 / tzais 72) become elevation-adjusted. Degree-based
